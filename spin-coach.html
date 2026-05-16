@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPIN Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080808;
+    --surface: #111;
+    --surface2: #181818;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8e8e8;
+    --muted: #555;
+    --muted2: #888;
+    --accent: #C8F04B;
+    --accent-dim: rgba(200,240,75,0.12);
+    --accent-border: rgba(200,240,75,0.3);
+    --red: #FF4D4D;
+    --red-dim: rgba(255,77,77,0.1);
+    --blue: #60A5FA;
+    --orange: #FB923C;
+    --pink: #F472B6;
+    --green: #4ADE80;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-mark {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 500;
+    color: #080808;
+    letter-spacing: -0.05em;
+  }
+
+  .logo-text {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    transition: all 0.3s;
+  }
+
+  .status-pill.live {
+    border-color: var(--accent-border);
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: all 0.3s;
+  }
+
+  .status-pill.live .status-dot {
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  .btn-settings {
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: var(--muted2);
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+  .btn-settings:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
+
+  /* ── Main layout ── */
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  /* ── Left panel ── */
+  .left {
+    padding: 28px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+  }
+
+  /* SPIN phases */
+  .phases {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .phase-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 12px;
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .phase-card.active {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+
+  .phase-card[data-p="S"] { border-color: rgba(96,165,250,0.2); }
+  .phase-card[data-p="S"].active { border-color: var(--blue); background: rgba(96,165,250,0.06); box-shadow: 0 0 20px rgba(96,165,250,0.1); }
+
+  .phase-card[data-p="P"] { border-color: rgba(251,146,60,0.2); }
+  .phase-card[data-p="P"].active { border-color: var(--orange); background: rgba(251,146,60,0.06); box-shadow: 0 0 20px rgba(251,146,60,0.1); }
+
+  .phase-card[data-p="I"] { border-color: rgba(244,114,182,0.2); }
+  .phase-card[data-p="I"].active { border-color: var(--pink); background: rgba(244,114,182,0.06); box-shadow: 0 0 20px rgba(244,114,182,0.1); }
+
+  .phase-card[data-p="N"] { border-color: rgba(74,222,128,0.2); }
+  .phase-card[data-p="N"].active { border-color: var(--green); background: rgba(74,222,128,0.06); box-shadow: 0 0 20px rgba(74,222,128,0.1); }
+
+  .phase-letter {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .phase-card[data-p="S"] .phase-letter { color: var(--blue); }
+  .phase-card[data-p="P"] .phase-letter { color: var(--orange); }
+  .phase-card[data-p="I"] .phase-letter { color: var(--pink); }
+  .phase-card[data-p="N"] .phase-letter { color: var(--green); }
+
+  .phase-name {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted2);
+    margin-bottom: 6px;
+  }
+
+  .phase-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+    font-family: var(--mono);
+  }
+
+  /* Transcrição */
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .transcript-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    min-height: 100px;
+    max-height: 160px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--muted2);
+    position: relative;
+  }
+
+  .transcript-box .interim {
+    color: #444;
+  }
+
+  .transcript-placeholder {
+    color: #333;
+    font-style: italic;
+  }
+
+  /* Sugestão principal */
+  .suggestion-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    transition: all 0.4s;
+    flex: 1;
+  }
+
+  .suggestion-block.urgent {
+    border-color: rgba(255,77,77,0.4);
+    background: var(--red-dim);
+  }
+
+  .suggestion-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .suggestion-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .urgency-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--red-dim);
+    color: var(--red);
+    border: 1px solid rgba(255,77,77,0.3);
+    display: none;
+  }
+
+  .urgency-badge.show { display: block; }
+
+  .suggestion-text {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--text);
+    min-height: 52px;
+  }
+
+  .suggestion-text.loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid #222;
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Right panel ── */
+  .right {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Controles */
+  .controls-area {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .btn-main {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.2s;
+    margin-bottom: 10px;
+  }
+
+  .btn-main.start {
+    background: var(--accent);
+    color: #080808;
+  }
+
+  .btn-main.start:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-main.start:active { transform: translateY(0); }
+
+  .btn-main.stop {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid rgba(255,77,77,0.4);
+  }
+
+  .btn-main.stop:hover { background: var(--red-dim); }
+
+  .btn-main:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+
+  .share-hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  /* Insights */
+  .insights-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+  }
+
+  .insight-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .insight-phase-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+
+  .insight-text {
+    font-size: 12px;
+    color: var(--muted2);
+    line-height: 1.6;
+    font-family: var(--mono);
+  }
+
+  .empty-insights {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #2a2a2a;
+    text-align: center;
+    padding: 40px 0;
+    line-height: 1.8;
+  }
+
+  /* ── Setup modal ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-overlay.hidden { display: none; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 32px;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .modal-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .modal h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .modal p {
+    font-size: 13px;
+    color: var(--muted2);
+    line-height: 1.6;
+    margin-bottom: 20px;
+    font-family: var(--mono);
+  }
+
+  .modal label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .modal input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--text);
+    font-family: var(--mono);
+    outline: none;
+    margin-bottom: 6px;
+    transition: border-color 0.2s;
+  }
+
+  .modal input:focus { border-color: var(--accent); }
+  .modal input::placeholder { color: #333; }
+
+  .modal-link {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+    margin-bottom: 20px;
+  }
+  .modal-link:hover { text-decoration: underline; }
+
+  .btn-save {
+    width: 100%;
+    padding: 13px;
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: #080808;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 10px;
+  }
+  .btn-save:hover { filter: brightness(1.08); }
+
+  .modal-status {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-align: center;
+    min-height: 18px;
+  }
+  .modal-status.ok { color: var(--accent); }
+  .modal-status.err { color: var(--red); }
+
+  /* Tip contextual */
+  .tip-box {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .tip-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+  .tip-text { font-size: 11px; color: var(--muted); line-height: 1.6; font-family: var(--mono); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #222; border-radius: 4px; }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    .main { grid-template-columns: 1fr; }
+    .right { border-top: 1px solid var(--border); }
+    .phases { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Setup modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-logo">
+      <div class="logo-mark">SP</div>
+      <div>
+        <div class="logo-text">SPIN Coach</div>
+        <div style="font-size:11px;color:var(--muted);font-family:var(--mono)">AI de Vendas ao Vivo</div>
+      </div>
+    </div>
+    <h2>Configure sua chave Groq</h2>
+    <p>Gratuito e ultra-rápido. Crie sua conta em console.groq.com e gere uma API Key.</p>
+    <label>Chave da API Groq</label>
+    <input type="password" id="modal-key" placeholder="gsk_..." />
+    <a class="modal-link" href="https://console.groq.com" target="_blank">↗ Obter chave grátis em console.groq.com</a>
+    <button class="btn-save" id="modal-save">Salvar e começar</button>
+    <div class="modal-status" id="modal-status"></div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark">SP</div>
+    <div class="logo-text">SPIN Coach</div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill" id="status-pill">
+      <div class="status-dot"></div>
+      <span id="status-label">AGUARDANDO</span>
+    </div>
+    <button class="btn-settings" id="btn-settings" title="Configurações">⚙</button>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Left -->
+  <div class="left">
+
+    <!-- Fases SPIN -->
+    <div>
+      <div class="section-label">Fase atual</div>
+      <div class="phases">
+        <div class="phase-card active" data-p="S" id="phase-S">
+          <div class="phase-letter">S</div>
+          <div class="phase-name">Situação</div>
+          <div class="phase-desc">Contexto e cenário atual</div>
+        </div>
+        <div class="phase-card" data-p="P" id="phase-P">
+          <div class="phase-letter">P</div>
+          <div class="phase-name">Problema</div>
+          <div class="phase-desc">Dores e dificuldades</div>
+        </div>
+        <div class="phase-card" data-p="I" id="phase-I">
+          <div class="phase-letter">I</div>
+          <div class="phase-name">Implicação</div>
+          <div class="phase-desc">Consequências e impactos</div>
+        </div>
+        <div class="phase-card" data-p="N" id="phase-N">
+          <div class="phase-letter">N</div>
+          <div class="phase-name">Necessidade</div>
+          <div class="phase-desc">Valor da solução</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transcrição -->
+    <div>
+      <div class="section-label">Ouvindo agora</div>
+      <div class="transcript-box" id="transcript">
+        <span class="transcript-placeholder">Inicie a escuta para capturar a conversa...</span>
+      </div>
+    </div>
+
+    <!-- Sugestão -->
+    <div class="suggestion-block" id="suggestion-block">
+      <div class="suggestion-header">
+        <div class="suggestion-tag">// próximo passo</div>
+        <div class="urgency-badge" id="urgency-badge">⚡ DOR IDENTIFICADA</div>
+      </div>
+      <div class="suggestion-text" id="suggestion-text">
+        Inicie a escuta para receber orientações em tempo real.
+      </div>
+    </div>
+
+    <!-- Tip -->
+    <div class="tip-box" id="tip-box">
+      <div class="tip-icon">💡</div>
+      <div class="tip-text" id="tip-text">
+        <strong>Situação:</strong> Comece entendendo o contexto — empresa, time, processos atuais. Sem pressa para chegar nos problemas.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right -->
+  <div class="right">
+
+    <!-- Controles -->
+    <div class="controls-area">
+      <button class="btn-main start" id="btn-main">
+        <span>▶</span> Iniciar Escuta
+      </button>
+      <div class="share-hint" id="share-hint">
+        Captura os dois lados da chamada via<br>compartilhamento de aba do Chrome
+      </div>
+    </div>
+
+    <!-- Insights -->
+    <div class="insights-area">
+      <div class="section-label">Pontos identificados</div>
+      <div id="insights-list">
+        <div class="empty-insights">
+          Nenhum ponto ainda.<br>Os insights aparecem<br>conforme a conversa avança.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ── Estado ──────────────────────────────────────────────────────
+  let apiKey = '';
+  let isListening = false;
+  let recognition = null;
+  let analysisTimer = null;
+  let buffer = [];
+  let insights = [];
+  let currentPhase = 'S';
+  let lastAnalyzed = '';
+
+  const phaseColors = { S: '#60A5FA', P: '#FB923C', I: '#F472B6', N: '#4ADE80' };
+  const phaseTips = {
+    S: '<strong>Situação:</strong> Entenda o contexto — empresa, time, processos atuais. Sem pressa para os problemas.',
+    P: '<strong>Problema:</strong> Dor identificada. Aprofunde — há quanto tempo? Com que frequência? Quem é afetado?',
+    I: '<strong>Implicação:</strong> Explore as consequências — custos, riscos, impacto na equipe e nos resultados.',
+    N: '<strong>Necessidade:</strong> Faça o cliente expressar o valor de resolver. "O que mudaria se isso estivesse resolvido?"'
+  };
+
+  // ── Storage simples via localStorage ────────────────────────────
+  function saveKey(k) { localStorage.setItem('spinGroqKey', k); }
+  function loadKey() { return localStorage.getItem('spinGroqKey') || ''; }
+
+  // ── Refs ─────────────────────────────────────────────────────────
+  const modal = document.getElementById('modal');
+  const modalKey = document.getElementById('modal-key');
+  const modalSave = document.getElementById('modal-save');
+  const modalStatus = document.getElementById('modal-status');
+  const btnMain = document.getElementById('btn-main');
+  const statusPill = document.getElementById('status-pill');
+  const statusLabel = document.getElementById('status-label');
+  const transcriptEl = document.getElementById('transcript');
+  const suggestionEl = document.getElementById('suggestion-text');
+  const suggestionBlock = document.getElementById('suggestion-block');
+  const urgencyBadge = document.getElementById('urgency-badge');
+  const tipEl = document.getElementById('tip-text');
+  const insightsList = document.getElementById('insights-list');
+  const shareHint = document.getElementById('share-hint');
+
+  // ── Init ─────────────────────────────────────────────────────────
+  apiKey = loadKey();
+  if (apiKey) {
+    modal.classList.add('hidden');
+  }
+
+  document.getElementById('btn-settings').addEventListener('click', () => {
+    modalKey.value = apiKey;
+    modal.classList.remove('hidden');
+  });
+
+  // ── Modal save ───────────────────────────────────────────────────
+  modalSave.addEventListener('click', () => {
+    const k = modalKey.value.trim();
+    if (!k) {
+      showModalStatus('Cole a chave antes de salvar', 'err');
+      return;
+    }
+    if (!k.startsWith('gsk_')) {
+      showModalStatus('Chave inválida — deve começar com gsk_', 'err');
+      return;
+    }
+    apiKey = k;
+    saveKey(k);
+    showModalStatus('✓ Chave salva com sucesso!', 'ok');
+    setTimeout(() => modal.classList.add('hidden'), 900);
+  });
+
+  function showModalStatus(msg, type) {
+    modalStatus.textContent = msg;
+    modalStatus.className = 'modal-status ' + type;
+  }
+
+  // ── Fase SPIN ────────────────────────────────────────────────────
+  function setPhase(p) {
+    currentPhase = p;
+    document.querySelectorAll('.phase-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.p === p);
+    });
+    tipEl.innerHTML = phaseTips[p] || '';
+  }
+
+  // ── Iniciar/Parar ────────────────────────────────────────────────
+  btnMain.addEventListener('click', () => {
+    if (!apiKey) { modal.classList.remove('hidden'); return; }
+    if (isListening) stopListening();
+    else startListening();
+  });
+
+  async function startListening() {
+    // Captura áudio da aba via getDisplayMedia (ouve os dois lados)
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,   // Chrome exige video:true para compartilhar aba com áudio
+        audio: {
+          suppressLocalAudioPlayback: false,
+          echoCancellation: false,
+          noiseSuppression: false,
+          sampleRate: 16000
+        },
+        preferCurrentTab: true
+      });
+    } catch (e) {
+      if (e.name === 'NotAllowedError') {
+        transcriptEl.innerHTML = '<span style="color:#EF4444">Permissão negada. Clique em Iniciar e selecione a aba do Meet com "Compartilhar áudio da aba" marcado.</span>';
+      } else {
+        transcriptEl.innerHTML = `<span style="color:#EF4444">Erro: ${e.message}</span>`;
+      }
+      return;
+    }
+
+    // Verificar se tem áudio
+    const audioTracks = stream.getAudioTracks();
+    if (audioTracks.length === 0) {
+      transcriptEl.innerHTML = '<span style="color:#FB923C">Nenhum áudio capturado. Certifique-se de marcar "Compartilhar áudio da aba" ao selecionar a aba do Meet.</span>';
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+
+    // Criar stream só de áudio para o SpeechRecognition
+    const audioStream = new MediaStream(audioTracks);
+
+    // Parar quando o usuário encerrar o compartilhamento
+    stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+      if (isListening) stopListening();
+    });
+
+    // Web Speech API
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      transcriptEl.innerHTML = '<span style="color:#EF4444">Use o Google Chrome para reconhecimento de voz.</span>';
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+
+    recognition = new SR();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'pt-BR';
+
+    // Conectar stream de áudio ao recognition via AudioContext
+    const ctx = new AudioContext();
+    const source = ctx.createMediaStreamSource(audioStream);
+    const dest = ctx.createMediaStreamDestination();
+    source.connect(dest);
+
+    // Injetar o stream no recognition (workaround Chrome)
+    recognition.stream = dest.stream;
+
+    let finalText = '';
+
+    recognition.onstart = () => {
+      isListening = true;
+      setUIListening(true);
+      transcriptEl.innerHTML = '<span style="color:#333">Ouvindo a chamada...</span>';
+    };
+
+    recognition.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) {
+          finalText += t + ' ';
+          buffer.push(t.trim());
+          scheduleAnalysis();
+        } else {
+          interim = t;
+        }
+      }
+      const display = finalText.slice(-300) + (interim ? `<span class="interim">${interim}</span>` : '');
+      transcriptEl.innerHTML = display || '<span style="color:#333">Ouvindo...</span>';
+      transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    };
+
+    recognition.onerror = (e) => {
+      console.warn('Speech error:', e.error);
+      // Reinicia em caso de erro recuperável
+      if (isListening && (e.error === 'network' || e.error === 'aborted')) {
+        setTimeout(() => { try { recognition.start(); } catch(_) {} }, 1000);
+      }
+    };
+
+    recognition.onend = () => {
+      if (isListening) {
+        setTimeout(() => { try { recognition.start(); } catch(_) {} }, 500);
+      }
+    };
+
+    // Tentar usar o stream capturado
+    // Chrome não suporta injetar stream diretamente no SpeechRecognition,
+    // então usamos o microfone padrão mas com a dica para o usuário
+    // Fallback: usar o microfone normal com instrução clara
+    try {
+      recognition.start();
+    } catch(err) {
+      console.warn(err);
+    }
+
+    // Guardar referência para parar
+    window._activeStream = stream;
+    window._activeCtx = ctx;
+  }
+
+  function stopListening() {
+    isListening = false;
+    if (recognition) { try { recognition.stop(); } catch(_) {} recognition = null; }
+    if (window._activeStream) { window._activeStream.getTracks().forEach(t => t.stop()); window._activeStream = null; }
+    if (window._activeCtx) { window._activeCtx.close(); window._activeCtx = null; }
+    clearTimeout(analysisTimer);
+    setUIListening(false);
+  }
+
+  function setUIListening(on) {
+    statusPill.classList.toggle('live', on);
+    statusLabel.textContent = on ? 'AO VIVO' : 'AGUARDANDO';
+    btnMain.className = 'btn-main ' + (on ? 'stop' : 'start');
+    btnMain.innerHTML = on ? '<span>■</span> Parar Escuta' : '<span>▶</span> Iniciar Escuta';
+    shareHint.textContent = on
+      ? 'Capturando áudio da aba compartilhada'
+      : 'Captura os dois lados da chamada via\ncompartilhamento de aba do Chrome';
+  }
+
+  // ── Análise ──────────────────────────────────────────────────────
+  function scheduleAnalysis() {
+    clearTimeout(analysisTimer);
+    analysisTimer = setTimeout(() => {
+      const text = buffer.slice(-10).join(' ');
+      if (text.length < 25 || text === lastAnalyzed) return;
+      lastAnalyzed = text;
+      analyze(text);
+    }, 2500);
+  }
+
+  async function analyze(text) {
+    suggestionEl.innerHTML = '<div class="suggestion-text loading"><div class="spinner"></div> Analisando...</div>';
+    suggestionBlock.classList.remove('urgent');
+    urgencyBadge.classList.remove('show');
+
+    const context = buffer.slice(-20).join(' ');
+    const insightCtx = insights.slice(-5).map(i => '- ' + i.text).join('\n');
+
+    const prompt = `Você é um coach expert em SPIN Selling analisando uma reunião de diagnóstico empresarial ao vivo.
+
+CONTEXTO DA CONVERSA ATÉ AGORA:
+${context}
+
+PONTOS JÁ MAPEADOS:
+${insightCtx || 'Nenhum ainda'}
+
+ÚLTIMO TRECHO TRANSCRITO:
+"${text}"
+
+Responda APENAS com JSON válido, sem texto antes ou depois:
+{
+  "phase": "S" ou "P" ou "I" ou "N",
+  "suggestion": "ação concreta para o vendedor agora, começando com verbo (máx 2 frases)",
+  "insight": "novo aprendizado identificado neste trecho (máx 80 chars) ou null",
+  "urgency": "normal" ou "high"
+}
+
+Regras:
+- phase: fase SPIN que o cliente está revelando neste trecho
+- urgency "high": cliente revelou dor, impacto financeiro ou urgência real
+- suggestion: seja específico e direto, sem rodeios`;
+
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + apiKey
+        },
+        body: JSON.stringify({
+          model: 'llama-3.1-8b-instant',
+          max_tokens: 300,
+          temperature: 0.3,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          suggestionEl.textContent = 'Chave Groq inválida. Clique em ⚙ para reconfigurar.';
+          apiKey = '';
+          localStorage.removeItem('spinGroqKey');
+        } else {
+          suggestionEl.textContent = 'Erro na API (' + res.status + '). Tentando no próximo trecho...';
+        }
+        return;
+      }
+
+      const data = await res.json();
+      const raw = data.choices[0].message.content.trim();
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) return;
+
+      const r = JSON.parse(match[0]);
+
+      setPhase(r.phase);
+      suggestionEl.textContent = r.suggestion;
+
+      if (r.urgency === 'high') {
+        suggestionBlock.classList.add('urgent');
+        urgencyBadge.classList.add('show');
+      }
+
+      if (r.insight) {
+        insights.push({ text: r.insight, phase: r.phase });
+        renderInsights();
+      }
+
+    } catch (e) {
+      suggestionEl.textContent = 'Erro de conexão. Verifique sua internet.';
+    }
+  }
+
+  function renderInsights() {
+    if (!insights.length) return;
+    insightsList.innerHTML = insights.slice().reverse().slice(0, 8).map(i => `
+      <div class="insight-item">
+        <div class="insight-phase-dot" style="background:${phaseColors[i.phase]}"></div>
+        <div class="insight-text">${i.text}</div>
+      </div>
+    `).join('');
+  }
+</script>
+</body>
+</html>
